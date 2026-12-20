@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caliman | Controle de Ocupação</title>
+<style>
+:root{--navy:#0c2e78;--blue:#1a58a0;--sky:#4a90e2;--bg:#f2f5fa;--ink:#17243a;--muted:#68778d;--line:#dce4ef;--green:#21845a;--red:#b83a43}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(110deg,var(--navy),var(--blue));color:white;padding:18px max(18px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:22px;letter-spacing:1px}.brand small{display:block;font-size:10px;letter-spacing:2px;color:#dce9fb;margin-top:4px}
+main{max-width:1180px;margin:22px auto;padding:0 16px}.hidden{display:none!important}
+.auth{max-width:420px;margin:7vh auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:0 8px 28px #102d5c12}
+h1{font-size:21px;margin:0 0 8px}h2{font-size:18px;margin:0 0 14px}h3{font-size:14px;margin:0 0 10px}
+p.help,.muted{color:var(--muted);font-size:12px;line-height:1.5}
+label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin:13px 0 6px}
+input,select{width:100%;padding:11px;border:1px solid #cbd6e4;border-radius:8px;font-size:14px;background:white;color:var(--ink)}
+button{border:0;border-radius:8px;background:var(--blue);color:white;padding:11px 15px;font-weight:700;cursor:pointer}
+button.secondary{background:#e7eef8;color:var(--navy)}button:disabled{opacity:.5;cursor:not-allowed}
+#authMsg,#appMsg{margin-top:12px;font-size:13px;line-height:1.4}.error{color:var(--red)}.ok{color:var(--green)}
+.userline{font-size:12px;color:#e4efff;text-align:right}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tab.active{background:var(--navy)}.tab:not(.active){background:#e7eef8;color:var(--navy)}
+.panel{display:none}.panel.active{display:block}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:15px}
+.card,.box{background:white;border:1px solid var(--line);border-radius:12px;padding:16px}
+.k{font-size:12px;color:var(--muted)}.v{font-size:28px;font-weight:800;color:var(--navy);margin-top:7px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.field{flex:1;min-width:145px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-size:10px;text-transform:uppercase}
+.note{background:#fff7e5;border:1px solid #f0dca8;border-radius:9px;padding:12px;color:#72551a;font-size:12px;line-height:1.5;margin:12px 0}
+footer{max-width:1180px;margin:20px auto;padding:0 16px 25px;color:var(--muted);font-size:11px}
+@media(max-width:700px){.cards{grid-template-columns:repeat(2,1fr)}header{padding:16px}.auth{margin:25px 12px}}
+</style>
+</head>
+<body>
+<header><div class="brand">CALIMAN <small>CONTROLE DE OCUPAÇÃO</small></div><div class="userline" id="userInfo"></div></header>
+<main>
+<section id="authView" class="auth">
+<h1>Acesso ao sistema</h1><p class="help">Entre com seu e-mail corporativo e senha cadastrados pela coordenação.</p>
+<form id="loginForm"><label>E-mail</label><input id="email" type="email" autocomplete="username" required><label>Senha</label><input id="password" type="password" autocomplete="current-password" required><div class="actions"><button id="loginBtn" type="submit">Entrar</button></div></form>
+<div id="authMsg"></div>
+</section>
+<section id="appView" class="hidden">
+<div class="tabs">
+<button class="tab active" data-tab="dashboard">Painel</button>
+<button class="tab" data-tab="lancamento">Lançar ocupação</button>
+<button class="tab" data-tab="consultas">Consultas</button>
+<button class="tab coord-only hidden" data-tab="cadastros">Cadastros</button>
+<button class="secondary" id="logoutBtn">Sair</button>
+</div>
+<div id="appMsg"></div>
+<section id="dashboard" class="panel active">
+<div class="cards">
+<div class="card"><div class="k">Passageiros</div><div class="v" id="kP">0</div></div>
+<div class="card"><div class="k">Capacidade somada</div><div class="v" id="kC">0</div></div>
+<div class="card"><div class="k">Ocupação média</div><div class="v" id="kO">0%</div></div>
+<div class="card"><div class="k">Lançamentos</div><div class="v" id="kT">0</div></div>
+</div>
+<div class="box"><h2>Ocupação por ônibus, rota e turno</h2><div class="row">
+<div class="field"><label>Data inicial</label><input type="date" id="dFrom"></div><div class="field"><label>Data final</label><input type="date" id="dTo"></div>
+<div class="field"><label>Turno</label><select id="dShift"><option value="">Todos</option><option>Administrativo</option><option>1º turno</option><option>2º turno</option></select></div><div><button id="refreshDash">Atualizar</button></div></div>
+<div class="tablewrap" style="margin-top:14px"><table><thead><tr><th>Ônibus</th><th>Rota</th><th>Turno</th><th>Viagens</th><th>Passageiros</th><th>Capacidade</th><th>Ocupação</th></tr></thead><tbody id="dashRows"></tbody></table></div></div>
+</section>
+<section id="lancamento" class="panel"><div class="box"><h2>Novo lançamento manual</h2>
+<form id="tripForm"><div class="row">
+<div class="field"><label>Data *</label><input id="tDate" type="date" required></div>
+<div class="field"><label>Turno *</label><select id="tShift" required><option value="">Selecione</option><option>Administrativo</option><option>1º turno</option><option>2º turno</option></select></div>
+<div class="field"><label>Tipo de viagem</label><select id="tDirection"><option>Ida</option><option>Volta</option><option>Extra</option></select></div></div>
+<div class="row"><div class="field"><label>Ônibus *</label><select id="tBus" required></select></div><div class="field"><label>Rota *</label><select id="tRoute" required></select></div><div class="field"><label>Passageiros *</label><input id="tPassengers" type="number" min="0" step="1" required></div></div>
+<div class="row"><div class="field"><label>Horário</label><input id="tTime" type="time"></div><div class="field"><label>Responsável pelo lançamento</label><input id="tResponsible" maxlength="80" placeholder="Nome do fiscal/motorista"></div><div class="field"><label>Observação</label><input id="tNote" maxlength="180"></div></div>
+<div class="actions"><button type="submit">Salvar lançamento</button></div></form>
+<div class="note">O sistema registra automaticamente o usuário autenticado. O campo responsável é complementar. Se a quantidade exceder a capacidade cadastrada, o sistema avisará e marcará a ocupação acima de 100%.</div></div></section>
+<section id="consultas" class="panel"><div class="box"><h2>Histórico de lançamentos</h2><div class="row">
+<div class="field"><label>Data inicial</label><input type="date" id="qFrom"></div><div class="field"><label>Data final</label><input type="date" id="qTo"></div>
+<div class="field"><label>Ônibus</label><select id="qBus"><option value="">Todos</option></select></div><div class="field"><label>Rota</label><select id="qRoute"><option value="">Todas</option></select></div>
+<div class="field"><label>Turno</label><select id="qShift"><option value="">Todos</option><option>Administrativo</option><option>1º turno</option><option>2º turno</option></select></div></div>
+<div class="actions"><button id="runQuery">Consultar</button><button class="secondary" id="csvBtn">Exportar CSV</button></div>
+<div class="tablewrap" style="margin-top:14px"><table><thead><tr><th>Data</th><th>Horário</th><th>Ônibus</th><th>Rota</th><th>Turno</th><th>Tipo</th><th>Passageiros</th><th>Capacidade</th><th>Ocupação</th><th>Responsável</th></tr></thead><tbody id="qRows"></tbody></table></div></div></section>
+<section id="cadastros" class="panel coord-only hidden"><div class="box"><h2>Cadastro de ônibus</h2><form id="busForm"><div class="row"><div class="field"><label>Prefixo</label><input id="bPrefix" required></div><div class="field"><label>Placa</label><input id="bPlate"></div><div class="field"><label>Capacidade</label><input id="bCapacity" type="number" min="1" required></div><div><button>Cadastrar</button></div></div></form><div class="tablewrap"><table><tbody id="bRows"></tbody></table></div></div>
+<div class="box" style="margin-top:14px"><h2>Cadastro de rotas</h2><form id="routeForm"><div class="row"><div class="field"><label>Nome da rota</label><input id="rName" required></div><div class="field"><label>Itinerário / descrição</label><input id="rDesc"></div><div><button>Cadastrar</button></div></div></form><div class="tablewrap"><table><tbody id="rRows"></tbody></table></div></div></section>
+</section></main>
+<footer>CALIMAN • Controle de Ocupação • Acesso controlado por autenticação e políticas no banco de dados.</footer>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const SUPABASE_URL='COLE_AQUI_A_URL_DO_SEU_PROJETO';
+const SUPABASE_ANON_KEY='COLE_AQUI_A_CHAVE_PUBLICA_ANON';
+const configured=SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('COLE_AQUI') && SUPABASE_ANON_KEY.length>30 && !SUPABASE_ANON_KEY.includes('COLE_AQUI');
+const $=id=>document.getElementById(id);let supabase=null,user=null,profile=null,buses=[],routes=[],trips=[];
+const today=new Date().toISOString().slice(0,10);$('tDate').value=today;
+function msg(id,text,kind='error'){let e=$(id);e.textContent=text;e.className=kind}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function pct(p,c){return c?Math.round(p/c*100):0}
+function isCoord(){return profile?.role==='coordination'}
+function busLabel(id){return buses.find(b=>b.id===id)?.prefix||'—'}
+function routeLabel(id){return routes.find(r=>r.id===id)?.name||'—'}
+function options(id,items,placeholder,label){$(id).innerHTML=`<option value="">${placeholder}</option>`+items.map(x=>`<option value="${x.id}">${esc(label(x))}</option>`).join('')}
+function showApp(){ $('authView').classList.add('hidden');$('appView').classList.remove('hidden');$('userInfo').innerHTML=`${esc(user.email)} • ${isCoord()?'Coordenação':'Fiscal / Motorista'}`;document.querySelectorAll('.coord-only').forEach(e=>e.classList.toggle('hidden',!isCoord()));}
+async function loadData(){
+let [p,b,r,t]=await Promise.all([
+supabase.from('profiles').select('full_name,role').eq('id',user.id).single(),
+supabase.from('buses').select('*').eq('active',true).order('prefix'),
+supabase.from('routes').select('*').eq('active',true).order('name'),
+supabase.from('occupancy_entries').select('*').order('service_date',{ascending:false}).limit(5000)
+]);
+if(p.error)throw p.error;if(b.error)throw b.error;if(r.error)throw r.error;if(t.error)throw t.error;
+profile=p.data;buses=b.data;routes=r.data;trips=t.data;showApp();render();
+}
+function render(){
+options('tBus',buses,'Selecione o ônibus',b=>`${b.prefix} • ${b.capacity} lugares`);options('tRoute',routes,'Selecione a rota',r=>r.name);
+options('qBus',buses,'Todos',b=>b.prefix);options('qRoute',routes,'Todas',r=>r.name);
+$('bRows').innerHTML='<tr><th>Prefixo</th><th>Placa</th><th>Capacidade</th></tr>'+buses.map(b=>`<tr><td>${esc(b.prefix)}</td><td>${esc(b.plate||'—')}</td><td>${b.capacity}</td></tr>`).join('');
+$('rRows').innerHTML='<tr><th>Rota</th><th>Itinerário</th></tr>'+routes.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.description||'—')}</td></tr>`).join('');
+renderDash();renderQuery();
+}
+function selectedTrips(from,to,shift,bus,route){return trips.filter(t=>(!from||t.service_date>=from)&&(!to||t.service_date<=to)&&(!shift||t.shift===shift)&&(!bus||t.bus_id===bus)&&(!route||t.route_id===route))}
+function renderDash(){
+let ts=selectedTrips($('dFrom').value,$('dTo').value,$('dShift').value,'',''),p=ts.reduce((s,t)=>s+t.passengers,0),c=ts.reduce((s,t)=>s+t.capacity_snapshot,0);
+$('kP').textContent=p.toLocaleString('pt-BR');$('kC').textContent=c.toLocaleString('pt-BR');$('kO').textContent=pct(p,c)+'%';$('kT').textContent=ts.length;
+let g={};ts.forEach(t=>{let k=[t.bus_id,t.route_id,t.shift].join('|');g[k]??={bus:t.bus_id,route:t.route_id,shift:t.shift,n:0,p:0,c:0};g[k].n++;g[k].p+=t.passengers;g[k].c+=t.capacity_snapshot});
+$('dashRows').innerHTML=Object.values(g).map(x=>`<tr><td>${esc(busLabel(x.bus))}</td><td>${esc(routeLabel(x.route))}</td><td>${esc(x.shift)}</td><td>${x.n}</td><td>${x.p}</td><td>${x.c}</td><td><b>${pct(x.p,x.c)}%</b></td></tr>`).join('')||'<tr><td colspan="7">Sem lançamentos para os filtros selecionados.</td></tr>';
+}
+function renderQuery(){
+let ts=selectedTrips($('qFrom').value,$('qTo').value,$('qShift').value,$('qBus').value,$('qRoute').value);
+$('qRows').innerHTML=ts.map(t=>`<tr><td>${t.service_date.split('-').reverse().join('/')}</td><td>${esc(t.service_time||'—')}</td><td>${esc(busLabel(t.bus_id))}</td><td>${esc(routeLabel(t.route_id))}</td><td>${esc(t.shift)}</td><td>${esc(t.direction)}</td><td>${t.passengers}</td><td>${t.capacity_snapshot}</td><td>${pct(t.passengers,t.capacity_snapshot)}%</td><td>${esc(t.responsible_name||'—')}</td></tr>`).join('')||'<tr><td colspan="10">Nenhum registro encontrado.</td></tr>';return ts;
+}
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));$(btn.dataset.tab).classList.add('active');}));
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();if(!configured)return msg('authMsg','Configure a URL e a chave pública do Supabase no arquivo index.html antes de entrar.');$('loginBtn').disabled=true;try{let {error}=await supabase.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)throw error;await boot()}catch(err){msg('authMsg',err.message)}finally{$('loginBtn').disabled=false}});
+$('logoutBtn').onclick=async()=>{await supabase.auth.signOut();location.reload()};
+$('tripForm').addEventListener('submit',async e=>{e.preventDefault();let b=buses.find(x=>x.id===$('tBus').value);if(!b)return msg('appMsg','Selecione um ônibus.');let passengers=Number($('tPassengers').value);let payload={service_date:$('tDate').value,shift:$('tShift').value,direction:$('tDirection').value,bus_id:b.id,route_id:$('tRoute').value,passengers,capacity_snapshot:b.capacity,service_time:$('tTime').value||null,responsible_name:$('tResponsible').value.trim()||null,note:$('tNote').value.trim()||null};
+let {error}=await supabase.from('occupancy_entries').insert(payload);if(error)return msg('appMsg',error.message);e.target.reset();$('tDate').value=today;msg('appMsg',passengers>b.capacity?'Lançamento salvo. ATENÇÃO: passageiros acima da capacidade cadastrada.':'Lançamento salvo com sucesso.','ok');await loadData()});
+$('busForm').addEventListener('submit',async e=>{e.preventDefault();let {error}=await supabase.from('buses').insert({prefix:$('bPrefix').value.trim(),plate:$('bPlate').value.trim()||null,capacity:Number($('bCapacity').value)});if(error)return msg('appMsg',error.message);e.target.reset();await loadData()});
+$('routeForm').addEventListener('submit',async e=>{e.preventDefault();let {error}=await supabase.from('routes').insert({name:$('rName').value.trim(),description:$('rDesc').value.trim()||null});if(error)return msg('appMsg',error.message);e.target.reset();await loadData()});
+$('refreshDash').onclick=renderDash;$('runQuery').onclick=renderQuery;
+$('csvBtn').onclick=()=>{let rows=renderQuery();let cols=['Data','Horario','Onibus','Rota','Turno','Tipo','Passageiros','Capacidade','Ocupacao_percentual','Responsavel','Observacao'];let data=[cols,...rows.map(t=>[t.service_date,t.service_time,busLabel(t.bus_id),routeLabel(t.route_id),t.shift,t.direction,t.passengers,t.capacity_snapshot,pct(t.passengers,t.capacity_snapshot),t.responsible_name,t.note])];let csv=data.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='caliman_ocupacao.csv';a.click();URL.revokeObjectURL(a.href)};
+async function boot(){let {data:{session}}=await supabase.auth.getSession();if(!session)return;user=session.user;await loadData()}
+if(configured){supabase=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);supabase.auth.onAuthStateChange((_event,session)=>{if(!session){$('appView').classList.add('hidden');$('authView').classList.remove('hidden')}});boot().catch(e=>msg('authMsg',e.message))}
+else msg('authMsg','Etapa de configuração: crie seu projeto Supabase, execute database.sql e informe a URL e a chave pública no index.html. Não coloque a chave service_role neste arquivo.');
+</script></body></html>
